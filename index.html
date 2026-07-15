@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notebook - Premium Notes, Todo, Photo Memo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#4F46E5', // Indigo-600
+                        primaryHover: '#4338CA', // Indigo-700
+                        bgLight: '#F8FAFC', // Slate-50
+                        cardLight: '#FFFFFF',
+                        textMain: '#0F172A', // Slate-900
+                        textMuted: '#64748B', // Slate-500
+                        borderLight: '#E2E8F0', // Slate-200
+                        
+                        // Dark mode colors
+                        bgDark: '#0B0F19', 
+                        cardDark: '#151D30', 
+                        textMainDark: '#F8FAFC', 
+                        textMutedDark: '#94A3B8', 
+                        borderDark: '#24314E', 
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.2s ease-out',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(12px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;  
+            overflow: hidden;
+        }
+
+        /* Editor specific placeholder styling */
+        #editor-content:empty:before {
+            content: attr(data-placeholder);
+            color: #94A3B8;
+            pointer-events: none;
+            display: block;
+        }
+        
+        .dark #editor-content:empty:before {
+            color: #475569;
+        }
+
+        #editor-content {
+            outline: none;
+            min-height: 250px;
+        }
+
+        /* Mobile sidebar backdrop */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            z-index: 40;
+            backdrop-filter: blur(4px);
+        }
+        
+        .sidebar-overlay.active {
+            display: block;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        /* Toast styles */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            opacity: 0;
+            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 100;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Loading indicator for AI tasks */
+        .ai-loading {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid rgba(79, 70, 229, 0.2);
+            border-radius: 50%;
+            border-top-color: #4F46E5;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        .dark .ai-loading {
+            border: 2.5px solid rgba(129, 140, 248, 0.2);
+            border-top-color: #818cf8;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Micro-dropdown styling */
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 0.5rem;
+            min-width: 220px;
+            background-color: white;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+            z-index: 50;
+            overflow: hidden;
+        }
+        
+        .dark .dropdown-menu {
+            background-color: #151D30;
+            border-color: #24314E;
+        }
+
+        .dropdown-menu.show {
+            display: block;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            font-size: 0.875rem;
+            color: #334155;
+            transition: all 0.15s ease-in-out;
+            cursor: pointer;
+            width: 100%;
+            text-align: left;
+        }
+
+        .dark .dropdown-item {
+            color: #CBD5E1;
+        }
+
+        .dropdown-item:hover {
+            background-color: #F1F5F9;
+        }
+
+        .dark .dropdown-item:hover {
+            background-color: #24314E;
+        }
+    </style>
+</head>
+<body class="bg-bgLight dark:bg-bgDark text-textMain dark:text-textMainDark font-sans transition-colors duration-300 h-screen overflow-hidden flex selection:bg-primary selection:text-white">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="mobile-overlay" class="sidebar-overlay" onclick="toggleMobileSidebar()"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-50 w-72 bg-cardLight dark:bg-cardDark border-r border-borderLight dark:border-borderDark transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col h-full shadow-2xl md:shadow-none">
+        
+        <!-- Sidebar Header with Custom Premium Notebook SVG Logo -->
+        <div class="p-6 flex items-center justify-between border-b border-borderLight dark:border-borderDark">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 flex-shrink-0">
+                    <!-- Professional SVG Gradient Notebook Logo -->
+                    <svg class="w-full h-full drop-shadow-md" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="notebook-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#4F46E5" />
+                                <stop offset="50%" stop-color="#6366F1" />
+                                <stop offset="100%" stop-color="#A855F7" />
+                            </linearGradient>
+                        </defs>
+                        <!-- Main Notebook Cover -->
+                        <rect x="22" y="12" width="60" height="76" rx="12" fill="url(#notebook-grad)" />
+                        <!-- Golden binding line -->
+                        <rect x="22" y="12" width="6" height="76" fill="#4338CA" fill-opacity="0.4" />
+                        <!-- Binder Spiral Rings -->
+                        <rect x="12" y="24" width="16" height="6" rx="3" fill="#94A3B8" />
+                        <rect x="12" y="40" width="16" height="6" rx="3" fill="#94A3B8" />
+                        <rect x="12" y="56" width="16" height="6" rx="3" fill="#94A3B8" />
+                        <rect x="12" y="72" width="16" height="6" rx="3" fill="#94A3B8" />
+                        <!-- Decorative Pen Icon inside logo -->
+                        <path d="M50 38 L68 38 M50 48 L68 48 M50 58 L60 58" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-primary to-purple-500 bg-clip-text text-transparent">Transsion</h1>
+                    <p class="text-[10px] font-semibold text-textMuted dark:text-textMutedDark tracking-widest uppercase">Notebook</p>
+                </div>
+            </div>
+            <!-- Mobile close button -->
+            <button class="md:hidden text-textMuted hover:text-textMain dark:hover:text-white p-2 rounded-lg" onclick="toggleMobileSidebar()">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+
+        <!-- Primary Creation Actions -->
+        <div class="px-5 mt-5 flex flex-col gap-2">
+            <!-- New Rich Text Note -->
+            <button onclick="createNewNote()" class="w-full bg-primary hover:bg-primaryHover text-white py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 font-medium transition-all duration-200 transform active:scale-95 shadow-lg shadow-primary/25">
+                <i class="fas fa-pen-nib text-sm"></i> New Note
+            </button>
+            
+            <!-- New Photo Note Option -->
+            <button onclick="triggerPhotoUpload()" class="w-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 py-2.5 px-4 rounded-xl flex items-center justify-center gap-2.5 font-medium transition-all duration-200 transform active:scale-95 border border-slate-200/50 dark:border-slate-700/50">
+                <i class="fas fa-camera text-sm text-indigo-500"></i> New Photo Note
+            </button>
+            <!-- Hidden inputs for file capturing -->
+            <input type="file" id="photo-input" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+            <input type="file" id="editor-photo-input" accept="image/*" class="hidden" onchange="handleEditorPhotoUpload(event)">
+        </div>
+
+        <!-- Sidebar Navigation Categories -->
+        <nav class="flex-1 overflow-y-auto px-4 mt-6 space-y-1">
+            <p class="px-4 text-[11px] font-bold text-textMuted dark:text-textMutedDark uppercase tracking-wider mb-2">Folders</p>
+            
+            <button onclick="filterNotes('all')" id="nav-all" class="nav-item w-full flex items-center justify-between p-3 rounded-xl bg-primary/10 text-primary dark:text-primary transition-all duration-200">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-sticky-note w-5 text-center text-lg"></i>
+                    <span class="font-semibold text-sm">All Notes</span>
+                </div>
+                <span class="text-xs font-bold bg-white dark:bg-cardDark px-2.5 py-1 rounded-full shadow-sm" id="count-all">0</span>
+            </button>
+
+            <button onclick="filterNotes('todo')" id="nav-todo" class="nav-item w-full flex items-center justify-between p-3 rounded-xl text-textMuted hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-check-double w-5 text-center text-lg"></i>
+                    <span class="font-semibold text-sm">To-Do List</span>
+                </div>
+                <span class="text-xs font-bold bg-slate-200 dark:bg-slate-700 px-2.5 py-1 rounded-full" id="count-todo">0</span>
+            </button>
+
+            <button onclick="filterNotes('idea')" id="nav-idea" class="nav-item w-full flex items-center justify-between p-3 rounded-xl text-textMuted hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-lightbulb w-5 text-center text-lg"></i>
+                    <span class="font-semibold text-sm">Ideas</span>
+                </div>
+                <span class="text-xs font-bold bg-slate-200 dark:bg-slate-700 px-2.5 py-1 rounded-full" id="count-idea">0</span>
+            </button>
+
+            <button onclick="filterNotes('personal')" id="nav-personal" class="nav-item w-full flex items-center justify-between p-3 rounded-xl text-textMuted hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-user-shield w-5 text-center text-lg"></i>
+                    <span class="font-semibold text-sm">Personal</span>
+                </div>
+                <span class="text-xs font-bold bg-slate-200 dark:bg-slate-700 px-2.5 py-1 rounded-full" id="count-personal">0</span>
+            </button>
+        </nav>
+
+        <!-- Theme Toggle Footer -->
+        <div class="p-4 border-t border-borderLight dark:border-borderDark">
+            <button onclick="toggleTheme()" class="flex items-center gap-3 text-textMuted hover:text-textMain dark:hover:text-white transition-colors p-2.5 w-full rounded-xl hover:bg-slate-100 dark:hover:bg-slate-850">
+                <i class="fas fa-moon w-5 text-center text-lg" id="theme-icon"></i>
+                <span class="font-semibold text-sm" id="theme-text">Dark Mode</span>
+            </button>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-full min-w-0 transition-all duration-300">
+        
+        <!-- Header Bar -->
+        <header class="h-20 bg-cardLight/90 dark:bg-cardDark/90 backdrop-blur-md border-b border-borderLight dark:border-borderDark flex items-center justify-between px-4 sm:px-8 shrink-0 sticky top-0 z-10">
+            <div class="flex items-center gap-4 flex-1">
+                <button class="md:hidden text-textMuted hover:text-primary p-2 rounded-lg" onclick="toggleMobileSidebar()">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+                
+                <!-- Expanded Search Container -->
+                <div class="relative w-full max-w-md group">
+                    <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors"></i>
+                    <input type="text" id="search-input" placeholder="Search title, details, tasks..." 
+                        class="w-full bg-slate-100 dark:bg-slate-900/50 border border-borderLight dark:border-borderDark rounded-full py-2.5 pl-11 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all text-sm font-medium">
+                </div>
+            </div>
+
+            <!-- Header Action Controls with Fully Functional Grid/List View Switching -->
+            <div class="flex items-center gap-2 sm:gap-4 ml-4">
+                <!-- Grid / List Layout Switcher Button -->
+                <button onclick="toggleLayout()" id="layout-toggle-btn" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-textMuted hover:text-textMain dark:hover:text-white transition-all shadow-sm flex items-center justify-center" title="Toggle Shelf Layout">
+                    <i class="fas fa-th-large text-lg" id="layout-icon"></i>
+                </button>
+                
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 border-2 border-white dark:border-slate-800 shadow-md cursor-pointer flex items-center justify-center text-white font-bold text-sm">
+                    TN
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dual-pane Container -->
+        <div class="flex-1 overflow-hidden flex relative">
+            
+            <!-- Notes Shelf (List & Grid Layouts Managed via Script) -->
+            <div id="notes-list-container" class="w-full lg:w-[380px] flex-shrink-0 border-r border-borderLight dark:border-borderDark flex flex-col h-full bg-slate-50 dark:bg-[#0f1422] overflow-y-auto absolute lg:static inset-0 z-10 lg:z-0 transition-transform duration-300">
+                
+                <div class="p-4 sm:p-5 pb-24 lg:pb-6 flex-1 space-y-4" id="notes-list">
+                    <!-- Note items dynamically injected here -->
+                </div>
+                
+                <!-- Float Plus Button (Visible on mobile shelves) -->
+                <button onclick="createNewNote()" class="lg:hidden fixed bottom-6 right-6 w-14 h-14 bg-primary text-white rounded-full shadow-lg shadow-primary/40 flex items-center justify-center text-2xl hover:scale-105 active:scale-95 transition-transform z-20">
+                    <i class="fas fa-plus"></i>
+                </button>
+            </div>
+
+            <!-- Editor Workspace -->
+            <div id="editor-container" class="flex-1 flex flex-col bg-cardLight dark:bg-cardDark h-full absolute lg:static inset-0 z-20 lg:z-0 transform translate-x-full lg:translate-x-0 transition-transform duration-300">
+                
+                <!-- Zero-state Screen -->
+                <div id="editor-empty-state" class="flex-1 flex flex-col items-center justify-center text-textMuted">
+                    <div class="w-32 h-32 mb-6 opacity-30 dark:opacity-45">
+                        <i class="fas fa-notes-medical text-8xl text-indigo-500"></i>
+                    </div>
+                    <h2 class="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">Select a note to inspect</h2>
+                    <p class="text-center max-w-xs text-sm px-4">Open an existing note or capture a new photo note right from the menu sidebar.</p>
+                </div>
+
+                <!-- Active Editor Section -->
+                <div id="active-editor" class="flex-1 flex flex-col h-full hidden">
+                    <!-- Editor Action Panel -->
+                    <div class="h-16 border-b border-borderLight dark:border-borderDark flex items-center justify-between px-4 sm:px-6 shrink-0 bg-white dark:bg-cardDark gap-2">
+                        
+                        <!-- Mobile back slider button -->
+                        <button onclick="closeEditorMobile()" class="lg:hidden p-2 rounded-lg text-textMuted hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <i class="fas fa-arrow-left text-xl"></i>
+                        </button>
+
+                        <!-- Standard Rich Text Actions -->
+                        <div class="flex items-center gap-0.5 sm:gap-1 flex-wrap">
+                            <button onclick="formatText('bold')" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-textMuted hover:text-primary transition-colors" title="Bold">
+                                <i class="fas fa-bold"></i>
+                            </button>
+                            <button onclick="formatText('italic')" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-textMuted hover:text-primary transition-colors" title="Italic">
+                                <i class="fas fa-italic"></i>
+                            </button>
+                            <button onclick="formatText('underline')" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-textMuted hover:text-primary transition-colors" title="Underline">
+                                <i class="fas fa-underline"></i>
+                            </button>
+                            <div class="w-px h-6 bg-borderLight dark:bg-borderDark mx-1"></div>
+                            <button onclick="formatText('insertUnorderedList')" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-textMuted hover:text-primary transition-colors" title="Bullet List">
+                                <i class="fas fa-list-ul"></i>
+                            </button>
+                            <button onclick="formatText('insertOrderedList')" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-textMuted hover:text-primary transition-colors" title="Numbered List">
+                                <i class="fas fa-list-ol"></i>
+                            </button>
+                            <div class="w-px h-6 bg-borderLight dark:bg-borderDark mx-1"></div>
+                            <!-- Embed Cover Image Button -->
+                            <button onclick="triggerEditorPhotoUpload()" class="p-2 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-indigo-500 hover:text-indigo-600 transition-colors" title="Attach Cover Image">
+                                <i class="fas fa-image"></i>
+                            </button>
+                        </div>
+
+                        <!-- Right Toolbar Options -->
+                        <div class="flex items-center gap-2">
+                            
+                            <!-- Gemini AI Assistant Dropdown -->
+                            <div class="relative">
+                                <button onclick="toggleAiMenu(event)" id="ai-tool-btn" class="flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-primary dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 dark:text-indigo-300 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shadow-sm">
+                                    <i class="fas fa-wand-magic-sparkles"></i>
+                                    <span class="hidden sm:inline">AI Assist</span>
+                                </button>
+                                
+                                <div id="ai-dropdown" class="dropdown-menu">
+                                    <button onclick="applyAiAction('summarize')" class="dropdown-item">
+                                        <i class="fas fa-align-left text-indigo-500"></i> Summarize Keypoints
+                                    </button>
+                                    <button onclick="applyAiAction('expand')" class="dropdown-item">
+                                        <i class="fas fa-pen-fancy text-purple-500"></i> Elaborate Thoughts
+                                    </button>
+                                    <button onclick="applyAiAction('grammar')" class="dropdown-item">
+                                        <i class="fas fa-spell-check text-emerald-500"></i> Perfect Grammar & Tone
+                                    </button>
+                                    <button onclick="applyAiAction('generate_todo')" class="dropdown-item">
+                                        <i class="fas fa-tasks text-pink-500"></i> Extract Checklist
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Folder/Category Dropdown Selection -->
+                            <select id="note-category-select" class="bg-slate-100 dark:bg-slate-800 border border-borderLight dark:border-borderDark text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary hidden sm:block">
+                                <option value="all">Uncategorized</option>
+                                <option value="todo">To-Do List</option>
+                                <option value="idea">Ideas</option>
+                                <option value="personal">Personal</option>
+                            </select>
+                            
+                            <!-- Save indicator / Manual override -->
+                            <button onclick="saveNote()" class="bg-primary hover:bg-primaryHover text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shadow-sm hidden sm:block">
+                                Save
+                            </button>
+                            <button onclick="deleteCurrentNote()" class="p-2 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-colors" title="Delete Note">
+                                <i class="fas fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Editor Canvas Document -->
+                    <div class="flex-1 overflow-y-auto p-5 sm:p-8 lg:px-12 pb-32">
+                        
+                        <!-- Rich Cover Image Block -->
+                        <div id="editor-cover-container" class="relative hidden w-full h-48 sm:h-64 mb-6 rounded-2xl overflow-hidden shadow-sm group">
+                            <img id="editor-cover-img" src="" alt="Cover Graphic" class="w-full h-full object-cover">
+                            <!-- Overlay controls for image -->
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center gap-2">
+                                <button onclick="triggerEditorPhotoUpload()" class="bg-white/90 hover:bg-white text-slate-800 px-3 py-1.5 rounded-lg text-xs font-semibold shadow flex items-center gap-1.5 transition-transform hover:scale-105">
+                                    <i class="fas fa-rotate"></i> Change Cover
+                                </button>
+                                <button onclick="removeCoverImage()" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow flex items-center gap-1.5 transition-transform hover:scale-105">
+                                    <i class="fas fa-trash"></i> Remove
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Main Title Input -->
+                        <input type="text" id="editor-title" placeholder="Note Title..." 
+                            class="w-full text-2xl sm:text-3xl font-extrabold bg-transparent border-none focus:outline-none mb-4 placeholder-slate-400 dark:placeholder-slate-600 text-textMain dark:text-textMainDark">
+                        
+                        <!-- Categorized metadata / context indicator -->
+                        <div class="flex items-center gap-3 mb-6 text-xs text-textMuted font-medium border-b border-borderLight dark:border-borderDark pb-4 flex-wrap">
+                            <span id="editor-date"><i class="far fa-calendar-check mr-1.5"></i>Just now</span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                            <span id="editor-category-badge" class="px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold uppercase tracking-wide">Uncategorized</span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                            <span id="editor-word-count"><i class="fas fa-book-open mr-1.5"></i>0 words</span>
+                        </div>
+
+                        <!-- Editable Core Canvas -->
+                        <div id="editor-content" contenteditable="true" data-placeholder="Start composing your ideas here..." 
+                            class="w-full text-base sm:text-lg leading-relaxed text-slate-700 dark:text-slate-300 pb-20 prose dark:prose-invert max-w-none focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Messaging Banner -->
+    <div id="toast" class="toast bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-5 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-slate-700/50 dark:border-slate-200">
+        <i class="fas fa-check-circle text-emerald-400"></i>
+        <span id="toast-message" class="text-sm font-semibold">Saved successfully</span>
+    </div>
+
+    <script>
+        // --- Application State Management ---
+        let notes = JSON.parse(localStorage.getItem('notebook_notes')) || [];
+        let currentNoteId = null;
+        let currentFilter = 'all';
+        let searchQuery = '';
+        let viewLayout = localStorage.getItem('notebook_layout') || 'list'; // Toggles list vs grid
+        const GEMINI_API_KEY = ""; // Implicitly resolved during runtime within Canvas execution
+
+        // Categories Configuration Schema
+        const categoryColors = {
+            'todo': 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+            'idea': 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+            'personal': 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
+            'all': 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+        };
+
+        // --- DOM Selectors ---
+        const notesListEl = document.getElementById('notes-list');
+        const editorContainer = document.getElementById('editor-container');
+        const editorEmptyState = document.getElementById('editor-empty-state');
+        const activeEditor = document.getElementById('active-editor');
+        
+        const editorTitle = document.getElementById('editor-title');
+        const editorContent = document.getElementById('editor-content');
+        const editorDate = document.getElementById('editor-date');
+        const editorCategoryBadge = document.getElementById('editor-category-badge');
+        const editorWordCount = document.getElementById('editor-word-count');
+        const categorySelect = document.getElementById('note-category-select');
+        const searchInput = document.getElementById('search-input');
+        const aiDropdown = document.getElementById('ai-dropdown');
+        const aiToolBtn = document.getElementById('ai-tool-btn');
+        const layoutToggleBtn = document.getElementById('layout-toggle-btn');
+        const layoutIcon = document.getElementById('layout-icon');
+        
+        const coverContainer = document.getElementById('editor-cover-container');
+        const coverImg = document.getElementById('editor-cover-img');
+
+        // --- Initialize Engine ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            initLayout();
+            renderNotesList();
+            updateCounts();
+            showEmptyState();
+            setupEventListeners();
+            
+            // Build sample files only if the workspace has no history
+            if (notes.length === 0) {
+                createSampleNotes();
+            }
+        });
+
+        function setupEventListeners() {
+            // Instant Search Filter Response
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value.toLowerCase();
+                renderNotesList();
+            });
+
+            // Automated Auto-saving logic
+            let writeTimer = null;
+            editorTitle.addEventListener('input', () => {
+                clearTimeout(writeTimer);
+                writeTimer = setTimeout(autoSave, 800);
+            });
+            
+            editorContent.addEventListener('input', () => {
+                clearTimeout(writeTimer);
+                updateWordCount();
+                writeTimer = setTimeout(autoSave, 800);
+            });
+
+            categorySelect.addEventListener('change', (e) => {
+                if (currentNoteId) {
+                    const idx = notes.findIndex(n => n.id === currentNoteId);
+                    if (idx > -1) {
+                        notes[idx].category = e.target.value;
+                        updateCategoryBadge(e.target.value);
+                        saveToLocalStorage();
+                        renderNotesList();
+                        updateCounts();
+                    }
+                }
+            });
+
+            // Close micro AI popups on outer click
+            document.addEventListener('click', (e) => {
+                if (!aiToolBtn.contains(e.target) && !aiDropdown.contains(e.target)) {
+                    aiDropdown.classList.remove('show');
+                }
+            });
+        }
+
+        // --- Layout Switching Logic (Grid / List) ---
+        function initLayout() {
+            if (viewLayout === 'grid') {
+                layoutIcon.className = 'fas fa-list text-lg';
+            } else {
+                layoutIcon.className = 'fas fa-th-large text-lg';
+            }
+        }
+
+        function toggleLayout() {
+            viewLayout = (viewLayout === 'list') ? 'grid' : 'list';
+            localStorage.setItem('notebook_layout', viewLayout);
+            initLayout();
+            renderNotesList();
+            showToast(`Switched to ${viewLayout} view`);
+        }
+
+        // --- Create General Text Note ---
+        function createNewNote() {
+            const newNote = {
+                id: Date.now().toString(),
+                title: '',
+                content: '',
+                category: currentFilter === 'all' ? 'all' : currentFilter,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                coverImage: null // Base64 image
+            };
+            
+            notes.unshift(newNote);
+            saveToLocalStorage();
+            
+            if (searchQuery) {
+                searchQuery = '';
+                searchInput.value = '';
+            }
+
+            renderNotesList();
+            updateCounts();
+            openNote(newNote.id);
+            setTimeout(() => editorTitle.focus(), 150);
+        }
+
+        // --- File Uploader Activators ---
+        function triggerPhotoUpload() {
+            document.getElementById('photo-input').click();
+        }
+
+        function triggerEditorPhotoUpload() {
+            document.getElementById('editor-photo-input').click();
+        }
+
+        // --- Handle File uploads inside Note card shelf creators ---
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64Data = e.target.result;
+                
+                // Construct beautiful photo-note
+                const newPhotoNote = {
+                    id: Date.now().toString(),
+                    title: `Photo Note - ${new Date().toLocaleDateString()}`,
+                    content: 'Captured from camera option. Start typing descriptions here...',
+                    category: currentFilter === 'all' ? 'personal' : currentFilter,
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString(),
+                    coverImage: base64Data
+                };
+
+                notes.unshift(newPhotoNote);
+                saveToLocalStorage();
+                renderNotesList();
+                updateCounts();
+                openNote(newPhotoNote.id);
+                showToast('Created Photo Note');
+            };
+            reader.readAsDataURL(file);
+            event.target.value = ''; // Flush input
+        }
+
+        // --- Attach/Replace Covers for open notes inside Editor workspace ---
+        function handleEditorPhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64Data = e.target.result;
+                if (currentNoteId) {
+                    const idx = notes.findIndex(n => n.id === currentNoteId);
+                    if (idx > -1) {
+                        notes[idx].coverImage = base64Data;
+                        notes[idx].updatedAt = new Date().toISOString();
+                        
+                        saveToLocalStorage();
+                        renderNotesList();
+                        openNote(currentNoteId); // Re-render active editor to render the cover
+                        showToast('Cover photo updated');
+                    }
+                }
+            };
+            reader.readAsDataURL(file);
+            event.target.value = ''; // Flush input
+        }
+
+        // --- Remove Cover Photo Image Cover ---
+        function removeCoverImage() {
+            if (!currentNoteId) return;
+            const idx = notes.findIndex(n => n.id === currentNoteId);
+            if (idx > -1) {
+                notes[idx].coverImage = null;
+                notes[idx].updatedAt = new Date().toISOString();
+                
+                saveToLocalStorage();
+                renderNotesList();
+                openNote(currentNoteId);
+                showToast('Cover image removed');
+            }
+        }
+
+        // --- Load & View Note ---
+        function openNote(id) {
+            currentNoteId = id;
+            const note = notes.find(n => n.id === id);
+            if (!note) return;
+
+            // Load properties inside UI controls
+            editorTitle.value = note.title;
+            editorContent.innerHTML = note.content;
+            categorySelect.value = note.category || 'all';
+            
+            updateCategoryBadge(note.category || 'all');
+            editorDate.innerHTML = `<i class="far fa-calendar-check mr-1.5"></i>${formatDate(note.updatedAt)}`;
+            updateWordCount();
+
+            // Cover Image visual switch
+            if (note.coverImage) {
+                coverImg.src = note.coverImage;
+                coverContainer.classList.remove('hidden');
+            } else {
+                coverContainer.classList.add('hidden');
+                coverImg.src = '';
+            }
+
+            // Interface visibility toggles
+            editorEmptyState.classList.add('hidden');
+            activeEditor.classList.remove('hidden');
+            
+            // Re-apply highlight configurations
+            document.querySelectorAll('.note-card').forEach(el => {
+                el.classList.remove('ring-2', 'ring-primary', 'bg-primary/5', 'dark:bg-primary/10');
+            });
+            const activeCard = document.getElementById(`note-${id}`);
+            if (activeCard) {
+                activeCard.classList.add('ring-2', 'ring-primary', 'bg-primary/5', 'dark:bg-primary/10');
+            }
+
+            // Mobile view animations
+            if (window.innerWidth < 1024) {
+                editorContainer.classList.remove('translate-x-full');
+            }
+        }
+
+        // --- Save and flush changes ---
+        function saveNote() {
+            if (!currentNoteId) return;
+            
+            const title = editorTitle.value.trim();
+            const content = editorContent.innerHTML;
+            
+            if (!title && !content.trim()) return;
+
+            const idx = notes.findIndex(n => n.id === currentNoteId);
+            if (idx > -1) {
+                notes[idx].title = title;
+                notes[idx].content = content;
+                notes[idx].updatedAt = new Date().toISOString();
+                
+                // Shuffle saved documents to top of shelf
+                const activeDoc = notes.splice(idx, 1)[0];
+                notes.unshift(activeDoc);
+                
+                saveToLocalStorage();
+                renderNotesList();
+                showToast('Note saved');
+            }
+        }
+
+        // --- Auto saving engine callback ---
+        function autoSave() {
+            if (!currentNoteId) return;
+            const note = notes.find(n => n.id === currentNoteId);
+            if (note.title !== editorTitle.value || note.content !== editorContent.innerHTML) {
+                saveNote();
+            }
+        }
+
+        // --- Delete active note ---
+        function deleteCurrentNote() {
+            if (!currentNoteId) return;
+            
+            // Build custom prompt block instead of deprecated alert confirmation
+            if (confirm('Delete this notebook entry permanently?')) {
+                notes = notes.filter(n => n.id !== currentNoteId);
+                saveToLocalStorage();
+                renderNotesList();
+                updateCounts();
+                showEmptyState();
+                showToast('Note deleted');
+                
+                if (window.innerWidth < 1024) {
+                    closeEditorMobile();
+                }
+            }
+        }
+
+        // --- Populate Document Shelves ---
+        function renderNotesList() {
+            notesListEl.innerHTML = '';
+            
+            let filtered = notes;
+            
+            if (currentFilter !== 'all') {
+                filtered = filtered.filter(n => n.category === currentFilter);
+            }
+            
+            if (searchQuery) {
+                filtered = filtered.filter(n => 
+                    n.title.toLowerCase().includes(searchQuery) || 
+                    n.content.toLowerCase().includes(searchQuery)
+                );
+            }
+
+            if (filtered.length === 0) {
+                notesListEl.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-48 text-textMuted opacity-70">
+                        <i class="fas fa-folder-open text-4xl mb-3"></i>
+                        <p class="text-sm font-semibold">No notes here...</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Configure layout alignment classes dynamically
+            if (viewLayout === 'grid') {
+                notesListEl.className = "grid grid-cols-2 gap-3 p-1 animate-fade-in";
+            } else {
+                notesListEl.className = "space-y-4 animate-fade-in";
+            }
+
+            filtered.forEach(note => {
+                const plainText = note.content.replace(/<[^>]+>/g, ' '); 
+                const title = note.title || 'Untitled note';
+                const catInfo = note.category || 'all';
+                const catClass = categoryColors[catInfo] || categoryColors['all'];
+                const isActive = note.id === currentNoteId;
+                const activeStateClasses = isActive 
+                    ? 'ring-2 ring-primary bg-primary/5 dark:bg-primary/10 border-primary/50' 
+                    : 'border-borderLight dark:border-borderDark hover:shadow-md';
+
+                // Render dynamic covers inside layout modes
+                let imageBlock = '';
+                if (note.coverImage) {
+                    imageBlock = `
+                        <div class="w-full ${viewLayout === 'grid' ? 'h-24' : 'h-36'} overflow-hidden rounded-xl mb-3">
+                            <img src="${note.coverImage}" class="w-full h-full object-cover" alt="note thumbnail" />
+                        </div>
+                    `;
+                }
+
+                const displayCategoryText = catInfo === 'all' ? 'general' : catInfo;
+
+                const cardHTML = `
+                    <div id="note-${note.id}" onclick="openNote('${note.id}')" 
+                        class="note-card group bg-cardLight dark:bg-cardDark border rounded-2xl p-4 cursor-pointer transition-all duration-200 ${activeStateClasses} flex flex-col justify-between relative overflow-hidden">
+                        
+                        <div>
+                            ${imageBlock}
+                            <div class="flex justify-between items-start mb-1.5 gap-2">
+                                <h3 class="font-bold text-base text-textMain dark:text-textMainDark truncate pr-2">${title}</h3>
+                                <span class="text-[9px] ${catClass} px-1.5 py-0.5 rounded font-bold uppercase tracking-wide shrink-0">${displayCategoryText}</span>
+                            </div>
+                            <p class="text-textMuted dark:text-textMutedDark text-xs leading-relaxed line-clamp-2 mb-3">${plainText || 'Empty description...'}</p>
+                        </div>
+                        
+                        <div class="flex items-center justify-between text-[10px] text-textMuted dark:text-textMutedDark font-semibold border-t border-slate-100 dark:border-slate-800/60 pt-2.5">
+                            <span class="flex items-center gap-1"><i class="far fa-clock"></i> ${formatDateShort(note.updatedAt)}</span>
+                            ${note.coverImage ? '<i class="fas fa-image text-indigo-400"></i>' : ''}
+                        </div>
+                    </div>
+                `;
+                notesListEl.insertAdjacentHTML('beforeend', cardHTML);
+            });
+        }
+
+        function filterNotes(category) {
+            currentFilter = category;
+            
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('bg-primary/10', 'text-primary', 'dark:text-primary');
+                el.classList.add('text-textMuted');
+                
+                const badge = el.querySelector('span:last-child');
+                badge.classList.remove('bg-white', 'dark:bg-cardDark', 'shadow-sm');
+                badge.classList.add('bg-slate-200', 'dark:bg-slate-700');
+            });
+            
+            const activeNav = document.getElementById(`nav-${category}`);
+            activeNav.classList.remove('text-textMuted', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
+            activeNav.classList.add('bg-primary/10', 'text-primary', 'dark:text-primary');
+            
+            const activeBadge = activeNav.querySelector('span:last-child');
+            activeBadge.classList.remove('bg-slate-200', 'dark:bg-slate-700');
+            activeBadge.classList.add('bg-white', 'dark:bg-cardDark', 'shadow-sm');
+
+            renderNotesList();
+            
+            if (window.innerWidth < 768) {
+                toggleMobileSidebar();
+            }
+        }
+
+        function updateCounts() {
+            const counts = { all: notes.length, todo: 0, idea: 0, personal: 0 };
+            notes.forEach(note => {
+                if (counts[note.category] !== undefined) {
+                    counts[note.category]++;
+                }
+            });
+            
+            document.getElementById('count-all').innerText = counts.all;
+            document.getElementById('count-todo').innerText = counts.todo;
+            document.getElementById('count-idea').innerText = counts.idea;
+            document.getElementById('count-personal').innerText = counts.personal;
+        }
+
+        function showEmptyState() {
+            currentNoteId = null;
+            editorEmptyState.classList.remove('hidden');
+            activeEditor.classList.add('hidden');
+            
+            document.querySelectorAll('.note-card').forEach(el => {
+                el.classList.remove('ring-2', 'ring-primary', 'bg-primary/5', 'dark:bg-primary/10');
+            });
+        }
+
+        function formatText(command) {
+            document.execCommand(command, false, null);
+            editorContent.focus();
+            autoSave();
+        }
+
+        function updateWordCount() {
+            const text = editorContent.innerText || '';
+            const words = text.trim().split(/\s+/).filter(word => word.length > 0).length;
+            editorWordCount.innerHTML = `<i class="fas fa-book-open mr-1.5"></i>${words} word${words !== 1 ? 's' : ''}`;
+        }
+
+        function updateCategoryBadge(cat) {
+            const displayCat = cat === 'all' ? 'general' : cat;
+            editorCategoryBadge.textContent = displayCat;
+            editorCategoryBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wide';
+            
+            const colorClass = categoryColors[cat] || categoryColors['all'];
+            editorCategoryBadge.className += ` ${colorClass}`;
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('notebook_notes', JSON.stringify(notes));
+        }
+
+        function formatDate(isoString) {
+            const date = new Date(isoString);
+            return new Intl.DateTimeFormat('en-US', { 
+                month: 'short', day: 'numeric', year: 'numeric', 
+                hour: 'numeric', minute: '2-digit'
+            }).format(date);
+        }
+        
+        function formatDateShort(isoString) {
+            const date = new Date(isoString);
+            const now = new Date();
+            const diffTime = Math.abs(now - date);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+            
+            if (diffDays === 1 && now.getDate() === date.getDate()) {
+                return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(date);
+            } else if (diffDays < 7) {
+                return new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(date);
+            } else {
+                return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(date);
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        // --- AI Helper Integration ---
+        function toggleAiMenu(event) {
+            event.stopPropagation();
+            aiDropdown.classList.toggle('show');
+        }
+
+        async function applyAiAction(actionType) {
+            aiDropdown.classList.remove('show');
+            
+            if (!currentNoteId) {
+                showToast("Open an active note first.");
+                return;
+            }
+
+            const currentText = editorContent.innerText.trim();
+            if (!currentText) {
+                showToast("Compose some draft text to guide the assistant.");
+                return;
+            }
+
+            // Apply loading spinner to action trigger
+            const originalBtnHtml = aiToolBtn.innerHTML;
+            aiToolBtn.innerHTML = `<span class="ai-loading"></span> <span class="hidden sm:inline">Evaluating...</span>`;
+            aiToolBtn.disabled = true;
+
+            try {
+                let systemPrompt = "";
+                let userPrompt = "";
+
+                switch(actionType) {
+                    case 'summarize':
+                        systemPrompt = "You are a stellar summaries assistant. Output ONLY a clean, professional unordered HTML list using <ul> and <li> tags compiling major highlights. Do not include markdown blocks like ```html.";
+                        userPrompt = `Please summarize the key takeaways of this note:\n\n${currentText}`;
+                        break;
+                    case 'expand':
+                        systemPrompt = "You are a professional essay expansion editor. Expand logically on current draft notes to compose extensive descriptions. Output valid HTML paragraph tags. Do not wrap in markdown tags.";
+                        userPrompt = `Elaborate on the draft concept:\n\n${currentText}`;
+                        break;
+                    case 'grammar':
+                        systemPrompt = "You are an executive grammar reviewer. Re-write the draft to sound correct, professional, and elegant. Return exclusively standard HTML text blocks, containing correct punctuation.";
+                        userPrompt = `Perfect the writing quality of this draft:\n\n${currentText}`;
+                        break;
+                    case 'generate_todo':
+                        systemPrompt = "You are a task list extractor. Generate ONLY an unordered list <ul> of explicit or implied to-do list checkbox items. Do not use markdown syntax tags.";
+                        userPrompt = `Identify potential checklist items inside this document:\n\n${currentText}`;
+                        break;
+                }
+
+                const responseHtml = await callGeminiAPI(systemPrompt, userPrompt);
+                
+                if (responseHtml) {
+                    if (actionType === 'grammar') {
+                        editorContent.innerHTML = responseHtml;
+                    } else {
+                        editorContent.innerHTML += `<br><hr class="my-5 border-t border-dashed border-indigo-200 dark:border-slate-700"><div class="ai-generated-block bg-indigo-50/50 dark:bg-indigo-950/10 p-5 rounded-2xl border border-indigo-100/60 dark:border-slate-800"><strong><i class="fas fa-magic mr-2 text-indigo-500"></i> AI Assist:</strong><br>${responseHtml}</div><br>`;
+                    }
+                    
+                    saveNote();
+                    updateWordCount();
+                    showToast(`Successfully applied ${actionType.replace('_', ' ')}!`);
+                }
+
+            } catch (error) {
+                console.error("Assistant Error:", error);
+                showToast("System error contacting AI service. Try again.");
+            } finally {
+                aiToolBtn.innerHTML = originalBtnHtml;
+                aiToolBtn.disabled = false;
+            }
+        }
+
+        async function callGeminiAPI(systemPrompt, userPrompt) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error(`API Connection Failed: ${response.status}`);
+            }
+
+            const data = await response.json();
+            const output = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+            if (output) {
+                // Strip redundant wrapper tags
+                return output.replace(/^```html\n?/g, '').replace(/\n?```$/g, '');
+            }
+            return null;
+        }
+
+        // --- View adjustments on viewport resize ---
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            
+            const isOpen = !sidebar.classList.contains('-translate-x-full');
+            
+            if (isOpen) {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.remove('active');
+            } else {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.add('active');
+            }
+        }
+
+        function closeEditorMobile() {
+            editorContainer.classList.add('translate-x-full');
+            showEmptyState();
+        }
+
+        // --- Theme Engine Setup (Sync System & Preferences) ---
+        function initTheme() {
+            if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                updateThemeUI(true);
+            } else {
+                document.documentElement.classList.remove('dark');
+                updateThemeUI(false);
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            if (isDark) {
+                document.documentElement.classList.remove('dark');
+                localStorage.theme = 'light';
+                updateThemeUI(false);
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.theme = 'dark';
+                updateThemeUI(true);
+            }
+        }
+
+        function updateThemeUI(isDark) {
+            const icon = document.getElementById('theme-icon');
+            const text = document.getElementById('theme-text');
+            if (isDark) {
+                icon.className = 'fas fa-sun w-5 text-center text-amber-400';
+                text.innerText = 'Light Mode';
+            } else {
+                icon.className = 'fas fa-moon w-5 text-center';
+                text.innerText = 'Dark Mode';
+            }
+        }
+
+        function createSampleNotes() {
+            notes = [
+                {
+                    id: Date.now().toString() + '1',
+                    title: 'Welcome to Notebook Pro',
+                    content: '<h2>Seamless Documenting Suite</h2><br>This upgraded application combines elite layouts with integrated machine learning features. Organize your daily concepts, capture beautiful cover photos, and toggle grid orientations seamlessly.<br><br>📝 <b>Key highlights:</b><br><ul><li>Flexible list and 2-column grid shelf views.</li><li>Camera & media integration with automatic preview.</li><li>Rich core text formatting.</li><li>Auto-saving storage systems.</li></ul>',
+                    category: 'all',
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString(),
+                    coverImage: null
+                },
+                {
+                    id: Date.now().toString() + '2',
+                    title: 'Workspace Redesign Idea',
+                    content: 'Determine spatial adjustments for clean working setups.<br>1. Acquire high-quality studio lights 💡<br>2. Wall-mount secondary multi-monitors.<br>3. Introduce natural decorative elements.',
+                    category: 'idea',
+                    createdAt: new Date(Date.now() - 86400000).toISOString(),
+                    updatedAt: new Date(Date.now() - 86400000).toISOString(),
+                    coverImage: null
+                }
+            ];
+            saveToLocalStorage();
+            renderNotesList();
+            updateCounts();
+        }
+
+    </script>
+</body>
+</html>
